@@ -3,7 +3,6 @@ package com.zelaya.gulag.pantallas;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
@@ -25,7 +24,6 @@ public class PantallaJuego implements Screen {
     private Mapa mapa;
     private Jugador jugador;
     private GestorEntradas gestorEntradas;
-    private Music musicaJuego;
     private HUD hud;
 
     private Rectangle hitboxRivalDummy;
@@ -58,7 +56,7 @@ public class PantallaJuego implements Screen {
 
         if (jugador == null) {
             jugador = new Jugador(
-                mapa,
+                mapa.getObstaculos(),
                 16f,
                 144f,
                 gestorEntradas
@@ -69,14 +67,10 @@ public class PantallaJuego implements Screen {
             hud = new HUD(Render.batch);
         }
 
-        hitboxRivalDummy = new Rectangle(300f, 144f, 32f, 32f);
-
-        if (musicaJuego == null) {
-            musicaJuego = Gdx.audio.newMusic(Gdx.files.internal(Recursos.MUSICA_JUEGO));
-            musicaJuego.setLooping(true);
-            musicaJuego.setVolume(0.4f);
+        if (hitboxRivalDummy == null) {
+            hitboxRivalDummy = new Rectangle(300f, 144f, 32f, 32f);
         }
-        musicaJuego.play();
+        main.getAudio().reproducirJuego();
 
         camara.zoom = 0.51f;
         viewport.apply();
@@ -90,8 +84,7 @@ public class PantallaJuego implements Screen {
         Render.limpiarPantalla(0.1f, 0.1f, 0.1f);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (musicaJuego != null) musicaJuego.pause();
-            main.setScreen(new PantallaPausa(main, this));
+            main.abrirTemporal(new PantallaPausa(main));
             return;
         }
 
@@ -111,11 +104,7 @@ public class PantallaJuego implements Screen {
             if (vidaRival <= 0) {
                 rondaTerminada = true;
 
-                if (musicaJuego != null) {
-                    musicaJuego.stop();
-                }
-
-                main.setScreen(new PantallaMenu(main));
+                main.cambiarPantalla(new PantallaMenu(main));
                 return;
             }
         }
@@ -125,7 +114,7 @@ public class PantallaJuego implements Screen {
         camara.update();
 
         mapa.dibujar(camara);
-        jugador.dibujar(camara);
+        jugador.dibujar(viewport);
 
         shapeRenderer.setProjectionMatrix(camara.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -148,21 +137,18 @@ public class PantallaJuego implements Screen {
 
     @Override
     public void resume() {
-        if (musicaJuego != null && !musicaJuego.isPlaying()) {
-            musicaJuego.play();
-        }
+        main.getAudio().reproducirJuego();
     }
 
     @Override
     public void hide() {
-        if (musicaJuego != null) {
-            musicaJuego.stop();
-        }
+        main.getAudio().pausarMusica();
+        gestorEntradas.limpiar();
+        Gdx.input.setInputProcessor(null);
     }
 
     @Override
     public void dispose() {
-        if (musicaJuego != null) musicaJuego.dispose();
         if (mapa != null) mapa.dispose();
         if (jugador != null) jugador.dispose();
         if (hud != null) hud.dispose();

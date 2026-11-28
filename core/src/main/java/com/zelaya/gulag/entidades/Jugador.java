@@ -6,12 +6,12 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
-import com.zelaya.gulag.elementos.Mapa;
+import com.zelaya.gulag.elementos.Obstaculos;
 import com.zelaya.gulag.gestores.GestorEntradas;
 import com.zelaya.gulag.utiles.Recursos;
 import com.zelaya.gulag.utiles.Render;
@@ -44,11 +44,11 @@ public class Jugador {
 
     private boolean puedeAtacar = false;
 
-    private final Mapa mapa;
-    private final TiledMapTileLayer colisiones;
+    private final Obstaculos obstaculos;
     private final GestorEntradas gestorEntradas;
 
     private Rectangle hitbox;
+    private final Rectangle hitboxFutura;
 
     private Vector3 mousePosicion;
 
@@ -59,18 +59,16 @@ public class Jugador {
     private final float offsetHitboxY = 10f;
 
     public Jugador(
-        Mapa mapa,
+        Obstaculos obstaculos,
         float x,
         float y,
         GestorEntradas gestorEntradas
     ) {
 
-        this.mapa = mapa;
+        this.obstaculos = obstaculos;
         this.x = x;
         this.y = y;
         this.gestorEntradas = gestorEntradas;
-
-        this.colisiones = mapa.getColisiones();
 
         hitbox = new Rectangle(
             x + offsetHitboxX,
@@ -78,6 +76,7 @@ public class Jugador {
             anchoHitbox,
             altoHitbox
         );
+        hitboxFutura = new Rectangle(hitbox);
         mousePosicion = new Vector3();
 
         cargarSprites();
@@ -250,12 +249,10 @@ public class Jugador {
             x = nuevaX;
         }
 
-        actualizarHitbox();
-
 
         float nuevaY = y + desplazamientoY;
 
-        if (!hayColision(x, nuevaY)) {
+        if (!hayColision(x, nuevaY))  {
             y = nuevaY;
         }
 
@@ -303,96 +300,15 @@ public class Jugador {
         );
     }
 
-    private boolean hayColision(
-        float nuevaX,
-        float nuevaY
-    ) {
-
-        if (colisiones == null) {
-            return false;
-        }
-
-        float hitboxX =
-            nuevaX + offsetHitboxX;
-
-        float hitboxY =
-            nuevaY + offsetHitboxY;
-
-        float hitboxDerecha =
-            hitboxX + anchoHitbox;
-
-        float hitboxArriba =
-            hitboxY + altoHitbox;
-
-        int tileAncho =
-            colisiones.getTileWidth();
-
-        int tileAlto =
-            colisiones.getTileHeight();
-
-        int columnaInicial =
-            (int) Math.floor(
-                hitboxX / tileAncho
-            );
-
-        int columnaFinal =
-            (int) Math.floor(
-                (hitboxDerecha - 0.01f)
-                    / tileAncho
-            );
-
-        int filaInicial =
-            (int) Math.floor(
-                hitboxY / tileAlto
-            );
-
-        int filaFinal =
-            (int) Math.floor(
-                (hitboxArriba - 0.01f)
-                    / tileAlto
-            );
-
-
-        for (
-            int columna = columnaInicial;
-            columna <= columnaFinal;
-            columna++
-        ) {
-
-            for (
-                int fila = filaInicial;
-                fila <= filaFinal;
-                fila++
-            ) {
-
-                if (
-                    columna < 0
-                        || columna >= colisiones.getWidth()
-                        || fila < 0
-                        || fila >= colisiones.getHeight()
-                ) {
-
-                    return true;
-                }
-
-                if (
-                    colisiones.getCell(
-                        columna,
-                        fila
-                    ) != null
-                ) {
-
-                    return true;
-                }
-            }
-        }
-
-        return false;
+    private boolean hayColision(float nuevaX, float nuevaY) {
+        hitboxFutura.setPosition(
+            nuevaX + offsetHitboxX,
+            nuevaY + offsetHitboxY
+        );
+        return obstaculos.hayColision(hitboxFutura);
     }
 
-    public void dibujar(
-        OrthographicCamera camara
-    ) {
+    public void dibujar(Viewport viewport) {
 
 
         mousePosicion.set(
@@ -401,7 +317,7 @@ public class Jugador {
             0
         );
 
-        camara.unproject(mousePosicion);
+        viewport.unproject(mousePosicion);
 
         float centroX =
             x + ancho / 2f;
@@ -422,7 +338,7 @@ public class Jugador {
             ) * MathUtils.radiansToDegrees;
 
         Render.batch.setProjectionMatrix(
-            camara.combined
+            viewport.getCamera().combined
         );
 
         Render.batch.begin();

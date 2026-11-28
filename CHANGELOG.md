@@ -1,5 +1,14 @@
 # Changelog
 
+## Próxima versión
+
+- Menú manual de configuración con barra de volumen dibujada con `ShapeRenderer`.
+- Pantalla de configuración accesible desde el menú y la pausa, con regreso a la misma partida.
+- Resoluciones compatibles con el monitor y modos ventana y pantalla completa con viewport virtual de 1280 × 720.
+- Deslizador de volumen general de 0% a 100% para la música y los efectos.
+- Guía de controles fijos para el movimiento, el apuntado, el ataque y la pausa.
+- Persistencia de la resolución, el modo de pantalla y el volumen con `Preferences` de LibGDX.
+
 ## [0.1.0] - 16/7/2026
 
 ### Agregado

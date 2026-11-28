@@ -23,11 +23,21 @@ El proyecto utilizará una arquitectura cliente-servidor. Un servidor central co
 ## Estado Actual
 
 El proyecto cuenta con un prototipo funcional que incluye:
-- **Gestión de Pantallas:** Estructura modular basada en `Screen` (Menú principal, Pantalla de Pausa y Pantalla de Juego).
+- **Gestión de Pantallas:** Estructura modular basada en `Screen` (menú principal, pausa, juego y configuración).
 - **Mapeo y Entidades:** Carga y renderizado de mapas Tiled y movimiento fluido del jugador adaptado con `Viewport` y `OrthographicCamera`.
 - **Entradas Centralizadas:** Procesamiento de controles de teclado y mouse mediante clases adaptadoras específicas (`InputAdapter`).
 - **Mecánica Central y HUD:** Interfaz de usuario integrada con `Scene2D` para visualizar las barras de vida, sistema de colisiones para detección de daño y objetivos de prueba.
 - **Cambio de Estado:** Lógica de fin de ronda que conmuta el flujo del juego de vuelta al menú principal.
+
+## Configuración
+
+Abrí **Configuración** desde el menú principal o desde la pausa. **Volver** regresa a la pantalla anterior. Si entraste desde la pausa, podés reanudar la misma partida.
+
+- **Pantalla.** En modo ventana, usá los botones anterior y siguiente para recorrer 800 × 600, 1280 × 720, 1366 × 768 y 1920 × 1080, según cuáles entren en el monitor. La pantalla completa usa el modo actual del monitor y oculta el selector. Al volver a ventana se recupera la última resolución elegida si entra. El espacio virtual sigue siendo de 1280 × 720.
+- **Audio.** Hacé clic en la barra y arrastrá el mouse para ajustar el volumen de 0% a 100%. La música cambia al instante y los nuevos efectos usan ese volumen. En 0% también se detienen los efectos que estén sonando.
+- **Controles.** Usá WASD para moverte, el mouse para apuntar, el clic izquierdo para atacar y Escape para pausar.
+
+La resolución y el modo de pantalla se guardan al aplicarlos. El volumen cambia mientras movés el deslizador y se guarda al salir de Configuración. LibGDX recupera estos valores al iniciar el juego desde las preferencias locales `gulag-configuracion`.
 
 ## Wiki del Proyecto
 
@@ -44,7 +54,8 @@ https://github.com/LeandroZelaya/Gulag/wiki
 ### Clonar el repositorio
 
 ```bash
-git clone [https://github.com/LeandroZelaya/Gulag.git](https://github.com/LeandroZelaya/Gulag.git)
+git clone https://github.com/LeandroZelaya/Gulag.git
+```
 
 ### Ingresar a la carpeta del proyecto
 

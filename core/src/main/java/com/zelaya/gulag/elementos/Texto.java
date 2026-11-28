@@ -3,18 +3,39 @@ package com.zelaya.gulag.elementos;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.zelaya.gulag.utiles.Render;
 
 public class Texto {
 
-    private BitmapFont fuente;
+    private final BitmapFont fuente;
+    private final boolean fuentePropia;
+    private final Color color = new Color(Color.WHITE);
+    private final GlyphLayout medidas = new GlyphLayout();
     private int x = 0;
     private int y = 0;
     private String texto = "";
 
     public Texto(String rutaFuente, int dimension, Color color, boolean sombra) {
+        fuente = crearFuente(rutaFuente, dimension, color, sombra);
+        fuentePropia = true;
+    }
 
+    // La pantalla libera la fuente compartida al cerrarse.
+    public Texto(BitmapFont fuente) {
+        this.fuente = fuente;
+        fuentePropia = false;
+    }
+
+    public static Texto centrado(String ruta, String contenido, int tamano, Color color, int centroX, int y) {
+        Texto texto = new Texto(ruta, tamano, color, true);
+        texto.setTexto(contenido);
+        texto.setPosition((int) (centroX - texto.getAncho() / 2), y);
+        return texto;
+    }
+
+    public static BitmapFont crearFuente(String rutaFuente, int dimension, Color color, boolean sombra) {
         FreeTypeFontGenerator generador =
             new FreeTypeFontGenerator(Gdx.files.internal(rutaFuente));
 
@@ -30,16 +51,21 @@ public class Texto {
             parametros.shadowOffsetY = 1;
         }
 
-        fuente = generador.generateFont(parametros);
-        generador.dispose();
+        try {
+            return generador.generateFont(parametros);
+        } finally {
+            generador.dispose();
+        }
     }
 
     public void dibujar() {
+        fuente.setColor(color);
         fuente.draw(Render.batch, texto, x, y);
     }
 
     public void setTexto(String texto) {
         this.texto = texto;
+        medidas.setText(fuente, texto);
     }
 
     public void setPosition(int x, int y) {
@@ -64,18 +90,23 @@ public class Texto {
     }
 
     public float getAncho() {
-        return fuente.getRegion().getRegionWidth();
+        return medidas.width;
     }
 
     public float getAlto() {
         return fuente.getCapHeight();
     }
 
+    public boolean contiene(float mouseX, float mouseY) {
+        return mouseX >= x - 8 && mouseX <= x + medidas.width + 8
+            && mouseY >= y - medidas.height - 8 && mouseY <= y + 8;
+    }
+
     public void dispose() {
-        fuente.dispose();
+        if (fuentePropia) fuente.dispose();
     }
 
     public void setColor(Color color) {
-        fuente.setColor(color);
+        this.color.set(color);
     }
 }

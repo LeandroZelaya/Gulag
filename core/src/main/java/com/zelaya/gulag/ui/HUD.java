@@ -48,5 +48,7 @@ public class HUD {
 
     public void dispose() {
         stage.dispose();
+        etiquetaVidaJugador.getStyle().font.dispose();
+        etiquetaVidaRival.getStyle().font.dispose();
     }
 }

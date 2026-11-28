@@ -9,22 +9,18 @@ public class GestorEntradas extends InputAdapter {
     public boolean atacando = false;
 
     @Override
-    public boolean keyDown(int keycode) {
-        switch (keycode) {
+    public boolean keyDown(int tecla) {
+        switch (tecla) {
             case Input.Keys.W:
-            case Input.Keys.UP:
                 arriba = true;
                 break;
             case Input.Keys.S:
-            case Input.Keys.DOWN:
                 abajo = true;
                 break;
             case Input.Keys.A:
-            case Input.Keys.LEFT:
                 izquierda = true;
                 break;
             case Input.Keys.D:
-            case Input.Keys.RIGHT:
                 derecha = true;
                 break;
         }
@@ -32,26 +28,26 @@ public class GestorEntradas extends InputAdapter {
     }
 
     @Override
-    public boolean keyUp(int keycode) {
-        switch (keycode) {
+    public boolean keyUp(int tecla) {
+        switch (tecla) {
             case Input.Keys.W:
-            case Input.Keys.UP:
                 arriba = false;
                 break;
             case Input.Keys.S:
-            case Input.Keys.DOWN:
                 abajo = false;
                 break;
             case Input.Keys.A:
-            case Input.Keys.LEFT:
                 izquierda = false;
                 break;
             case Input.Keys.D:
-            case Input.Keys.RIGHT:
                 derecha = false;
                 break;
         }
         return true;
+    }
+
+    public void limpiar() {
+        arriba = abajo = izquierda = derecha = atacando = false;
     }
 
     public boolean isArriba() { return arriba; }
