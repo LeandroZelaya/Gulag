@@ -67,7 +67,8 @@ public class PantallaConfig extends ScreenAdapter {
             texto("WASD: movimiento", 735, 473),
             texto("Mouse: apuntar", 735, 420),
             texto("Clic izquierdo: atacar", 735, 367),
-            texto("Escape: pausa", 735, 314)
+            texto("E: recoger cuchillo", 735, 314),
+            texto("Escape: pausa", 735, 261)
         };
         etiquetas[2].setColor(Color.RED);
     }

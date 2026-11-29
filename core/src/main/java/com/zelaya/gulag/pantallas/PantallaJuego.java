@@ -4,13 +4,13 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.zelaya.gulag.Main;
 import com.zelaya.gulag.ui.HUD;
 import com.zelaya.gulag.elementos.Mapa;
+import com.zelaya.gulag.entidades.Cuchillo;
 import com.zelaya.gulag.entidades.Jugador;
 import com.zelaya.gulag.gestores.GestorEntradas;
 import com.zelaya.gulag.utiles.Config;
@@ -23,23 +23,34 @@ public class PantallaJuego implements Screen {
     private Viewport viewport;
     private Mapa mapa;
     private Jugador jugador;
+    private Jugador rival;
+    private Cuchillo cuchillo;
     private GestorEntradas gestorEntradas;
     private HUD hud;
 
-    private Rectangle hitboxRivalDummy;
+    private final Vector3 posicionRaton = new Vector3();
+    private final int ronda;
+    private int victoriasJugador1;
+    private int victoriasJugador2;
     private int vidaJugador = 100;
     private int vidaRival = 100;
-    private boolean rondaTerminada = false;
     private float tiempoDesdeUltimoAtaque = 0;
 
     private final float CENTRO_MAPA_X = 640f / 2f;
     private final float CENTRO_MAPA_Y = 368f / 2f;
 
-    private ShapeRenderer shapeRenderer;
-
     public PantallaJuego(Main main) {
+        this(main, 1, 0, 0);
+    }
+
+    PantallaJuego(Main main, int ronda, int victoriasJugador1, int victoriasJugador2) {
         this.main = main;
+        this.ronda = ronda;
+        this.victoriasJugador1 = victoriasJugador1;
+        this.victoriasJugador2 = victoriasJugador2;
         camara = new OrthographicCamera();
+        camara.zoom = 0.62f;
+        camara.position.set(CENTRO_MAPA_X, CENTRO_MAPA_Y + 28f, 0f);
         viewport = new FitViewport(Config.ANCHO, Config.ALTO, camara);
     }
 
@@ -59,24 +70,33 @@ public class PantallaJuego implements Screen {
                 mapa.getObstaculos(),
                 16f,
                 144f,
-                gestorEntradas
+                Recursos.PIERNAS,
+                Recursos.TORSO,
+                Recursos.ATAQUE_PUNO
             );
         }
 
+        if (rival == null) {
+            rival = new Jugador(
+                mapa.getObstaculos(),
+                592f,
+                144f,
+                Recursos.PIERNAS_2,
+                Recursos.TORSO_2,
+                Recursos.ATAQUE_PUNO_2
+            );
+            rival.orientarHacia(0f, 160f);
+        }
+
         if (hud == null) {
-            hud = new HUD(Render.batch);
+            hud = new HUD(ronda, victoriasJugador1, victoriasJugador2);
         }
 
-        if (hitboxRivalDummy == null) {
-            hitboxRivalDummy = new Rectangle(300f, 144f, 32f, 32f);
+        if (cuchillo == null) {
+            cuchillo = new Cuchillo(80f, 144f);
         }
+
         main.getAudio().reproducirJuego();
-
-        camara.zoom = 0.51f;
-        viewport.apply();
-        if (shapeRenderer == null) {
-            shapeRenderer = new ShapeRenderer();
-        }
     }
 
     @Override
@@ -88,47 +108,71 @@ public class PantallaJuego implements Screen {
             return;
         }
 
-        if (!rondaTerminada) {
-            jugador.actualizar(delta, camara);
-            tiempoDesdeUltimoAtaque += delta;
+        actualizarJugadorLocal(delta);
+        if (gestorEntradas.consumirRecogida() && cuchillo.recoger(jugador.getHitbox())) {
+            jugador.equiparCuchillo();
+        }
+        tiempoDesdeUltimoAtaque += delta;
 
-            if (gestorEntradas.atacando && tiempoDesdeUltimoAtaque > 0.4f) {
-                if (jugador.getBounds().overlaps(hitboxRivalDummy)) {
-                    vidaRival -= 20;
-                    hud.actualizarVidaRival(Math.max(vidaRival, 0));
-                    tiempoDesdeUltimoAtaque = 0;
-                    System.out.println("¡Golpe conectado! Vida rival: " + vidaRival);
-                }
-            }
-
-            if (vidaRival <= 0) {
-                rondaTerminada = true;
-
-                main.cambiarPantalla(new PantallaMenu(main));
-                return;
+        if (gestorEntradas.atacando && tiempoDesdeUltimoAtaque > 0.4f) {
+            if (jugador.getBounds().overlaps(rival.getBounds())) {
+                vidaRival -= 20;
+                tiempoDesdeUltimoAtaque = 0;
             }
         }
 
+        if (vidaJugador <= 0 || vidaRival <= 0) {
+            mostrarResultado(vidaJugador <= 0 ? 2 : 1);
+            return;
+        }
+
         viewport.apply();
-        camara.position.set(CENTRO_MAPA_X, CENTRO_MAPA_Y, 0);
-        camara.update();
+
+        posicionRaton.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
+        viewport.unproject(posicionRaton);
+        jugador.orientarHacia(posicionRaton.x, posicionRaton.y);
 
         mapa.dibujar(camara);
-        jugador.dibujar(viewport);
+        Render.batch.setProjectionMatrix(camara.combined);
+        Render.batch.begin();
+        cuchillo.dibujar();
+        jugador.dibujar();
+        rival.dibujar();
+        Render.batch.end();
 
-        shapeRenderer.setProjectionMatrix(camara.combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(com.badlogic.gdx.graphics.Color.RED);
-        shapeRenderer.rect(hitboxRivalDummy.x, hitboxRivalDummy.y, hitboxRivalDummy.width, hitboxRivalDummy.height);
-        shapeRenderer.end();
+        hud.dibujar(vidaJugador, vidaRival);
+    }
 
-        hud.stage.act(delta);
-        hud.stage.draw();
+    private void mostrarResultado(int ganador) {
+        if (ganador == 1) {
+            victoriasJugador1++;
+        } else {
+            victoriasJugador2++;
+        }
+
+        if (victoriasJugador1 >= 3 || victoriasJugador2 >= 3) {
+            main.cambiarPantalla(new PantallaFinPartida(main, ganador, ronda, victoriasJugador1, victoriasJugador2));
+        } else {
+            main.cambiarPantalla(new PantallaResultadoRonda(main, ganador, ronda, victoriasJugador1, victoriasJugador2));
+        }
+    }
+
+    private void actualizarJugadorLocal(float delta) {
+        float movimientoX = 0f;
+        float movimientoY = 0f;
+        if (gestorEntradas.isIzquierda()) movimientoX -= 1f;
+        if (gestorEntradas.isDerecha()) movimientoX += 1f;
+        if (gestorEntradas.isAbajo()) movimientoY -= 1f;
+        if (gestorEntradas.isArriba()) movimientoY += 1f;
+
+        jugador.actualizar(
+            delta, movimientoX, movimientoY, Gdx.input.isButtonPressed(Input.Buttons.LEFT), rival.getHitbox()
+        );
     }
 
     @Override
     public void resize(int ancho, int alto) {
-        viewport.update(ancho, alto, true);
+        viewport.update(ancho, alto, false);
         hud.resize(ancho, alto);
     }
 
@@ -151,8 +195,9 @@ public class PantallaJuego implements Screen {
     public void dispose() {
         if (mapa != null) mapa.dispose();
         if (jugador != null) jugador.dispose();
+        if (rival != null) rival.dispose();
+        if (cuchillo != null) cuchillo.dispose();
         if (hud != null) hud.dispose();
-        if (shapeRenderer != null) shapeRenderer.dispose();
 
     }
 }

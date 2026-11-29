@@ -2,6 +2,15 @@
 
 ## Próxima versión
 
+- Colisiones rectangulares con el escenario de Tiled y entre personajes, resueltas por eje.
+- Segundo personaje con sus propios sprites y orientación. Permanece quieto durante el juego local.
+- HUD dibujado con `ShapeRenderer` para mostrar vida y victorias, junto al número de ronda y al marcador.
+- Rondas locales hasta tres victorias, con pantallas de resultado de ronda y fin de partida.
+- Conexión UDP para dos clientes con reintentos, confirmación de inicio y detección de desconexiones mediante `PING` y `PONG`.
+- Pantalla de conexión para crear o unirse a una sala desde el menú, ver su estado y cancelarla. La búsqueda automática por broadcast con respaldo por localhost reemplaza el ingreso manual de IP.
+- Corrección del inicio prematuro de la sala para esperar la confirmación de los dos IDs.
+- La sincronización de la partida por red sigue pendiente.
+
 - Menú manual de configuración con barra de volumen dibujada con `ShapeRenderer`.
 - Pantalla de configuración accesible desde el menú y la pausa, con regreso a la misma partida.
 - Resoluciones compatibles con el monitor y modos ventana y pantalla completa con viewport virtual de 1280 × 720.

@@ -1,25 +1,20 @@
 package com.zelaya.gulag.entidades;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.viewport.Viewport;
 
 import com.zelaya.gulag.elementos.Obstaculos;
-import com.zelaya.gulag.gestores.GestorEntradas;
-import com.zelaya.gulag.utiles.Recursos;
 import com.zelaya.gulag.utiles.Render;
 
 public class Jugador {
 
     private float x;
     private float y;
+    private float angulo;
 
     private final float velocidad = 150f;
 
@@ -40,17 +35,14 @@ public class Jugador {
 
     private boolean moviendose = false;
     private boolean atacando = false;
+    private boolean cuchilloEquipado;
 
 
     private boolean puedeAtacar = false;
 
     private final Obstaculos obstaculos;
-    private final GestorEntradas gestorEntradas;
 
-    private Rectangle hitbox;
-    private final Rectangle hitboxFutura;
-
-    private Vector3 mousePosicion;
+    private final Rectangle hitbox;
 
     private final float anchoHitbox = 12f;
     private final float altoHitbox = 12f;
@@ -62,37 +54,31 @@ public class Jugador {
         Obstaculos obstaculos,
         float x,
         float y,
-        GestorEntradas gestorEntradas
+        String rutaPiernas,
+        String rutaTorso,
+        String rutaAtaque
     ) {
 
         this.obstaculos = obstaculos;
         this.x = x;
         this.y = y;
-        this.gestorEntradas = gestorEntradas;
 
-        hitbox = new Rectangle(
-            x + offsetHitboxX,
-            y + offsetHitboxY,
-            anchoHitbox,
-            altoHitbox
-        );
-        hitboxFutura = new Rectangle(hitbox);
-        mousePosicion = new Vector3();
-
-        cargarSprites();
+        hitbox = new Rectangle(0f, 0f, anchoHitbox, altoHitbox);
+        actualizarHitbox();
+        cargarSprites(rutaPiernas, rutaTorso, rutaAtaque);
     }
 
-    private void cargarSprites() {
+    private void cargarSprites(String rutaPiernas, String rutaTorso, String rutaAtaque) {
         texturaPiernas = new Texture(
-            Gdx.files.internal(Recursos.PIERNAS)
+            Gdx.files.internal(rutaPiernas)
         );
 
         texturaTorso = new Texture(
-            Gdx.files.internal(Recursos.TORSO)
+            Gdx.files.internal(rutaTorso)
         );
 
         texturaAtaque = new Texture(
-            Gdx.files.internal(Recursos.ATAQUE_PUNO)
+            Gdx.files.internal(rutaAtaque)
         );
 
         cargarAnimacionPiernas();
@@ -191,80 +177,24 @@ public class Jugador {
     }
 
     public void actualizar(
-        float delta,
-        OrthographicCamera camara
+        float delta, float movimientoX, float movimientoY, boolean ataquePresionado, Rectangle hitboxRival
     ) {
-
-        float movimientoX = 0f;
-        float movimientoY = 0f;
-
-        if (gestorEntradas.isArriba()) {
-            movimientoY += 1f;
-        }
-
-        if (gestorEntradas.isAbajo()) {
-            movimientoY -= 1f;
-        }
-
-        if (gestorEntradas.isIzquierda()) {
-            movimientoX -= 1f;
-        }
-
-        if (gestorEntradas.isDerecha()) {
-            movimientoX += 1f;
-        }
-
-        if (movimientoX != 0f || movimientoY != 0f) {
-
-            moviendose = true;
-
-            float longitud =
-                (float) Math.sqrt(
-                    movimientoX * movimientoX
-                        + movimientoY * movimientoY
-                );
-
-            movimientoX /= longitud;
-            movimientoY /= longitud;
-
+        moviendose = movimientoX != 0f || movimientoY != 0f;
+        if (moviendose) {
             tiempoAnimacionPiernas += delta;
-
         } else {
-
-            moviendose = false;
-
             tiempoAnimacionPiernas = 0f;
         }
 
-        float desplazamientoX =
-            movimientoX * velocidad * delta;
+        mover(movimientoX, movimientoY, delta, hitboxRival);
 
-        float desplazamientoY =
-            movimientoY * velocidad * delta;
-
-
-        float nuevaX = x + desplazamientoX;
-
-        if (!hayColision(nuevaX, y)) {
-            x = nuevaX;
-        }
-
-
-        float nuevaY = y + desplazamientoY;
-
-        if (!hayColision(x, nuevaY))  {
-            y = nuevaY;
-        }
-
-        actualizarHitbox();
-
-        if (!Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+        if (!ataquePresionado) {
             puedeAtacar = true;
         }
 
 
         if (
-            Gdx.input.isButtonPressed(Input.Buttons.LEFT)
+            ataquePresionado
                 && puedeAtacar
                 && !atacando
         ) {
@@ -292,124 +222,78 @@ public class Jugador {
         }
     }
 
+    public void mover(float direccionX, float direccionY, float delta, Rectangle hitboxRival) {
+        if (direccionX == 0f && direccionY == 0f) {
+            return;
+        }
+
+        float longitud = (float) Math.sqrt(direccionX * direccionX + direccionY * direccionY);
+        float desplazamientoX = direccionX / longitud * velocidad * delta;
+        float desplazamientoY = direccionY / longitud * velocidad * delta;
+
+        // Dividir los desplazamientos largos evita saltar por encima de la otra hitbox.
+        float distanciaMayor = Math.max(Math.abs(desplazamientoX), Math.abs(desplazamientoY));
+        float ladoMenorHitbox = Math.min(anchoHitbox, altoHitbox);
+        int pasos = Math.max(1, (int) Math.ceil(distanciaMayor / ladoMenorHitbox));
+        float pasoX = desplazamientoX / pasos;
+        float pasoY = desplazamientoY / pasos;
+
+        for (int paso = 0; paso < pasos; paso++) {
+            float xAnterior = x;
+            x += pasoX;
+            actualizarHitbox();
+            if (hayColision(hitboxRival)) {
+                x = xAnterior;
+                actualizarHitbox();
+            }
+
+            float yAnterior = y;
+            y += pasoY;
+            actualizarHitbox();
+            if (hayColision(hitboxRival)) {
+                y = yAnterior;
+                actualizarHitbox();
+            }
+        }
+    }
+
+    private boolean hayColision(Rectangle hitboxRival) {
+        return obstaculos.hayColision(hitbox) || hitbox.overlaps(hitboxRival);
+    }
+
     private void actualizarHitbox() {
-
-        hitbox.setPosition(
-            x + offsetHitboxX,
-            y + offsetHitboxY
-        );
+        hitbox.setPosition(x + offsetHitboxX, y + offsetHitboxY);
     }
 
-    private boolean hayColision(float nuevaX, float nuevaY) {
-        hitboxFutura.setPosition(
-            nuevaX + offsetHitboxX,
-            nuevaY + offsetHitboxY
-        );
-        return obstaculos.hayColision(hitboxFutura);
+    public void orientarHacia(float objetivoX, float objetivoY) {
+        float dx = objetivoX - (x + ancho / 2f);
+        float dy = objetivoY - (y + alto / 2f);
+        angulo = MathUtils.atan2(dy, dx) * MathUtils.radiansToDegrees;
     }
 
-    public void dibujar(Viewport viewport) {
-
-
-        mousePosicion.set(
-            Gdx.input.getX(),
-            Gdx.input.getY(),
-            0
-        );
-
-        viewport.unproject(mousePosicion);
-
-        float centroX =
-            x + ancho / 2f;
-
-        float centroY =
-            y + alto / 2f;
-
-        float dx =
-            mousePosicion.x - centroX;
-
-        float dy =
-            mousePosicion.y - centroY;
-
-        float anguloMouse =
-            MathUtils.atan2(
-                dy,
-                dx
-            ) * MathUtils.radiansToDegrees;
-
-        Render.batch.setProjectionMatrix(
-            viewport.getCamera().combined
-        );
-
-        Render.batch.begin();
-
-
+    public void dibujar() {
         if (moviendose) {
-
-            TextureRegion framePiernas =
-                animacionPiernas.getKeyFrame(
-                    tiempoAnimacionPiernas
-                );
-
-
-            Render.batch.draw(
-                framePiernas,
-
-                centroX - 16f,
-                centroY - 16f,
-
-                16f,
-                16f,
-
-                32f,
-                32f,
-
-                1f,
-                1f,
-
-                anguloMouse
-            );
+            TextureRegion framePiernas = animacionPiernas.getKeyFrame(tiempoAnimacionPiernas);
+            Render.batch.draw(framePiernas, x, y, ancho / 2f, alto / 2f, ancho, alto, 1f, 1f, angulo);
         }
 
-
-
-        TextureRegion frameTorsoActual;
-
+        TextureRegion frameTorsoActual = frameTorso;
         if (atacando) {
-
-            frameTorsoActual =
-                animacionAtaque.getKeyFrame(
-                    tiempoAnimacionAtaque
-                );
-
-        } else {
-
-            frameTorsoActual = frameTorso;
+            frameTorsoActual = animacionAtaque.getKeyFrame(tiempoAnimacionAtaque);
         }
-
-        Render.batch.draw(
-            frameTorsoActual,
-
-            centroX - 16f,
-            centroY - 16f,
-
-            16f,
-            16f,
-
-            32f,
-            32f,
-
-            1f,
-            1f,
-
-            anguloMouse
-        );
-
-        Render.batch.end();
+        Render.batch.draw(frameTorsoActual, x, y, ancho / 2f, alto / 2f, ancho, alto, 1f, 1f, angulo);
     }
 
     public Rectangle getHitbox() {
         return hitbox;
+    }
+
+    public void equiparCuchillo() {
+        cuchilloEquipado = true;
+    }
+
+    public boolean tieneCuchilloEquipado() {
+        return cuchilloEquipado;
     }
 
     public float getX() {

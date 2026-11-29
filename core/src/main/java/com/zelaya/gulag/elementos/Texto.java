@@ -29,7 +29,14 @@ public class Texto {
     }
 
     public static Texto centrado(String ruta, String contenido, int tamano, Color color, int centroX, int y) {
-        Texto texto = new Texto(ruta, tamano, color, true);
+        return centrar(new Texto(ruta, tamano, color, true), contenido, centroX, y);
+    }
+
+    public static Texto centrado(BitmapFont fuente, String contenido, int centroX, int y) {
+        return centrar(new Texto(fuente), contenido, centroX, y);
+    }
+
+    private static Texto centrar(Texto texto, String contenido, int centroX, int y) {
         texto.setTexto(contenido);
         texto.setPosition((int) (centroX - texto.getAncho() / 2), y);
         return texto;

@@ -1,12 +1,13 @@
 package com.zelaya.gulag.elementos;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapProperties;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
-import com.badlogic.gdx.math.Rectangle;
 
 public class Mapa {
     private TiledMap mapa;
@@ -15,7 +16,6 @@ public class Mapa {
 
     public Mapa(String ruta) {
         mapa = new TmxMapLoader().load(ruta);
-        renderizador = new OrthogonalTiledMapRenderer(mapa);
 
         MapProperties propiedades = mapa.getProperties();
         int anchoMapa = propiedades.get("width", Integer.class)
@@ -23,27 +23,22 @@ public class Mapa {
         int altoMapa = propiedades.get("height", Integer.class)
             * propiedades.get("tileheight", Integer.class);
         obstaculos = new Obstaculos(anchoMapa, altoMapa);
-        cargarObstaculos();
+        cargarObstaculos(ruta);
+        renderizador = new OrthogonalTiledMapRenderer(mapa);
     }
 
-    private void cargarObstaculos() {
-        TiledMapTileLayer colisiones = (TiledMapTileLayer) mapa.getLayers().get("colisiones");
+    private void cargarObstaculos(String ruta) {
+        MapLayer colisiones = mapa.getLayers().get("colisiones");
         if (colisiones == null) {
-            System.out.println("Advertencia: no se encontró la capa 'colisiones' en el mapa");
-            return;
+            mapa.dispose();
+            throw new IllegalStateException("Falta la capa 'colisiones' en el mapa: " + ruta);
         }
 
-        colisiones.setVisible(false);
-        int anchoTile = colisiones.getTileWidth();
-        int altoTile = colisiones.getTileHeight();
-
-        for (int fila = 0; fila < colisiones.getHeight(); fila++) {
-            for (int columna = 0; columna < colisiones.getWidth(); columna++) {
-                if (colisiones.getCell(columna, fila) != null) {
-                    obstaculos.agregar(new Rectangle(
-                        columna * anchoTile, fila * altoTile, anchoTile, altoTile
-                    ));
-                }
+        for (MapObject objeto : colisiones.getObjects()) {
+            if (objeto instanceof RectangleMapObject) {
+                RectangleMapObject rectangulo = (RectangleMapObject) objeto;
+                // TmxMapLoader ya convierte Y a las coordenadas de LibGDX.
+                obstaculos.agregar(rectangulo.getRectangle());
             }
         }
     }

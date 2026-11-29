@@ -22,6 +22,8 @@ public class PantallaMenu extends ScreenAdapter {
     private Imagen fondo;
     private Texto titulo;
     private Texto opcionJugar;
+    private Texto opcionCrear;
+    private Texto opcionUnirse;
     private Texto opcionConfig;
     private Texto opcionSalir;
 
@@ -34,10 +36,12 @@ public class PantallaMenu extends ScreenAdapter {
         if (fondo == null) {
             fondo = new Imagen(Recursos.FONDOMENU);
             fondo.setSize(Config.ANCHO, Config.ALTO);
-            titulo = Texto.centrado(Recursos.FUENTEMENU, "GULAG", 90, Color.RED, Config.ANCHO / 2, 540);
-            opcionJugar = Texto.centrado(Recursos.FUENTEMENU, "Jugar", 55, Color.WHITE, Config.ANCHO / 2, 355);
-            opcionConfig = Texto.centrado(Recursos.FUENTEMENU, "Configuración", 55, Color.WHITE, Config.ANCHO / 2, 265);
-            opcionSalir = Texto.centrado(Recursos.FUENTEMENU, "Salir", 55, Color.WHITE, Config.ANCHO / 2, 175);
+            titulo = Texto.centrado(Recursos.FUENTEMENU, "GULAG", 90, Color.RED, Config.ANCHO / 2, 625);
+            opcionJugar = Texto.centrado(Recursos.FUENTEMENU, "Jugar local", 42, Color.WHITE, Config.ANCHO / 2, 445);
+            opcionCrear = Texto.centrado(Recursos.FUENTEMENU, "Crear partida", 42, Color.WHITE, Config.ANCHO / 2, 365);
+            opcionUnirse = Texto.centrado(Recursos.FUENTEMENU, "Unirse a partida", 42, Color.WHITE, Config.ANCHO / 2, 285);
+            opcionConfig = Texto.centrado(Recursos.FUENTEMENU, "Configuración", 42, Color.WHITE, Config.ANCHO / 2, 205);
+            opcionSalir = Texto.centrado(Recursos.FUENTEMENU, "Salir", 42, Color.WHITE, Config.ANCHO / 2, 125);
         }
         main.getAudio().reproducirMenu();
     }
@@ -52,6 +56,16 @@ public class PantallaMenu extends ScreenAdapter {
         if (seleccionada(opcionJugar) && clic) {
             main.getAudio().reproducirClic();
             main.cambiarPantalla(new PantallaJuego(main));
+            return;
+        }
+        if (seleccionada(opcionCrear) && clic) {
+            main.getAudio().reproducirClic();
+            main.abrirTemporal(new PantallaConexion(main, true));
+            return;
+        }
+        if (seleccionada(opcionUnirse) && clic) {
+            main.getAudio().reproducirClic();
+            main.abrirTemporal(new PantallaConexion(main, false));
             return;
         }
         if (seleccionada(opcionConfig) && clic) {
@@ -69,6 +83,8 @@ public class PantallaMenu extends ScreenAdapter {
         fondo.dibujar();
         titulo.dibujar();
         opcionJugar.dibujar();
+        opcionCrear.dibujar();
+        opcionUnirse.dibujar();
         opcionConfig.dibujar();
         opcionSalir.dibujar();
         Render.batch.end();
@@ -91,6 +107,8 @@ public class PantallaMenu extends ScreenAdapter {
         fondo.dispose();
         titulo.dispose();
         opcionJugar.dispose();
+        opcionCrear.dispose();
+        opcionUnirse.dispose();
         opcionConfig.dispose();
         opcionSalir.dispose();
     }

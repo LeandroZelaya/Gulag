@@ -5,6 +5,8 @@ import com.badlogic.gdx.InputAdapter;
 
 public class GestorEntradas extends InputAdapter {
     private boolean arriba, abajo, izquierda, derecha;
+    private boolean teclaRecogerPresionada;
+    private boolean recogidaPendiente;
 
     public boolean atacando = false;
 
@@ -22,6 +24,12 @@ public class GestorEntradas extends InputAdapter {
                 break;
             case Input.Keys.D:
                 derecha = true;
+                break;
+            case Input.Keys.E:
+                if (!teclaRecogerPresionada) {
+                    recogidaPendiente = true;
+                }
+                teclaRecogerPresionada = true;
                 break;
         }
         return true;
@@ -42,12 +50,22 @@ public class GestorEntradas extends InputAdapter {
             case Input.Keys.D:
                 derecha = false;
                 break;
+            case Input.Keys.E:
+                teclaRecogerPresionada = false;
+                break;
         }
         return true;
     }
 
     public void limpiar() {
         arriba = abajo = izquierda = derecha = atacando = false;
+        teclaRecogerPresionada = recogidaPendiente = false;
+    }
+
+    public boolean consumirRecogida() {
+        boolean solicitada = recogidaPendiente;
+        recogidaPendiente = false;
+        return solicitada;
     }
 
     public boolean isArriba() { return arriba; }
